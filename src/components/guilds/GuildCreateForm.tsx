@@ -152,7 +152,7 @@ export function GuildCreateForm() {
             id="guild-name"
             type="text"
             className="input"
-            placeholder="เช่น สิงห์สนามสินธานี (3–24 ตัวอักษร)"
+            placeholder="เช่น สิงห์คอร์ตแบด (3–24 ตัวอักษร)"
             value={name}
             onChange={(e) => setName(e.target.value)}
             maxLength={24}

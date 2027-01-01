@@ -1,3 +1,6 @@
+import { formatPhone } from "@/lib/contact-format";
+import { VENUE } from "@/lib/venue";
+
 const RULE_SECTIONS = [
   {
     icon: "📱",
@@ -22,19 +25,9 @@ const RULE_SECTIONS = [
   {
     icon: "🏸",
     title: "3. กติกาและข้อปฏิบัติภายในสนาม",
-    items: [
-      "แลกบัตรและประทับตราตามระเบียบของหมู่บ้านทุกครั้ง",
-      "สวมรองเท้าสำหรับเล่นแบดมินตันเท่านั้น",
-      "ห้ามนำอาหารที่มีกลิ่นรุนแรงเข้ามารับประทานภายในสนาม ยกเว้นขนมและน้ำดื่ม",
-      "ห้ามเล่นการพนันทุกชนิด",
-      "แก้วน้ำที่สนามจัดเตรียมไว้ให้ เมื่อใช้แล้วกรุณาล้างทำความสะอาดและเก็บเข้าที่เดิม",
-      "กรุณาทิ้งขยะลงในถังที่จัดเตรียมไว้ โดยแยกขยะตามประเภท",
-      "สูบบุหรี่ได้เฉพาะบริเวณที่สนามกำหนดเท่านั้น",
-      "กรุณางดส่งเสียงดังหลังเวลา 21.30 น. เพื่อไม่ให้รบกวนผู้อยู่อาศัยในหมู่บ้าน",
-      "กรุณารักษาความสะอาดและดูแลทรัพย์สินส่วนรวม",
-    ],
+    items: VENUE.houseRules,
   },
-] as const;
+];
 
 export function CourtRules() {
   return (
@@ -43,7 +36,7 @@ export function CourtRules() {
         <span className="court-rules-main-icon" aria-hidden="true">🏸</span>
         <div>
           <h2 id="court-rules-title">ระเบียบการจองและข้อปฏิบัติ</h2>
-          <p><strong>แบดมินตัน@สินธานี</strong> | Chiva Go × Sinthani Badminton</p>
+          <p><strong>{VENUE.name}</strong>{VENUE.rulesNote && ` | ${VENUE.rulesNote}`}</p>
           <span>เพื่อความสะดวกและความเป็นระเบียบในการใช้บริการ ขอความร่วมมือผู้ใช้สนามทุกท่านปฏิบัติตามข้อกำหนดดังต่อไปนี้</span>
         </div>
       </header>
@@ -59,15 +52,17 @@ export function CourtRules() {
         ))}
       </div>
 
-      <section className="court-rule-section court-rule-contact">
-        <h3><span aria-hidden="true">📞</span>4. ติดต่อสอบถาม</h3>
-        <p>หากมีข้อสงสัยเกี่ยวกับการจอง การยกเลิก หรือการใช้บริการสนาม สามารถติดต่อเจ้าหน้าที่ได้ที่</p>
-        <a href="tel:0829457278">โทร. 082-945-7278</a>
-      </section>
+      {VENUE.phone && (
+        <section className="court-rule-section court-rule-contact">
+          <h3><span aria-hidden="true">📞</span>4. ติดต่อสอบถาม</h3>
+          <p>หากมีข้อสงสัยเกี่ยวกับการจอง การยกเลิก หรือการใช้บริการสนาม สามารถติดต่อเจ้าหน้าที่ได้ที่</p>
+          <a href={`tel:${VENUE.phone}`}>โทร. {formatPhone(VENUE.phone)}</a>
+        </section>
+      )}
 
       <footer className="court-rules-footer">
         <strong>💚 ขอบคุณทุกท่านที่ให้ความร่วมมือ</strong>
-        <span>แบดมินตัน@สินธานี — จองง่าย เล่นสนุก ผ่าน Chiva Go</span>
+        <span>{VENUE.name} — {VENUE.slogan}</span>
       </footer>
     </section>
   );

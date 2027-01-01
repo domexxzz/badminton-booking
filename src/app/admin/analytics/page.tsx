@@ -6,6 +6,7 @@ import { AnalyticsKpiCards } from "@/components/admin/AnalyticsKpiCards";
 import { AnalyticsPeriodPicker } from "@/components/admin/AnalyticsPeriodPicker";
 import { countBookings } from "@/lib/admin/summary";
 import { BOOKING_RULES } from "@/lib/config";
+import { VENUE } from "@/lib/venue";
 import { formatTime } from "@/lib/format";
 import { bangkokDate, formatHour, slotStart } from "@/lib/slots";
 import { getSessionUser } from "@/lib/supabase/server";
@@ -325,7 +326,7 @@ export default async function AnalyticsPage({
         <div>
           <h1 style={{ margin: "0 0 4px 0", fontSize: "1.45rem" }}>📊 รายงานและสถิติการจอง</h1>
           <span className="muted" style={{ fontSize: "0.9rem" }}>
-            วิเคราะห์รายรับ จำนวนคิว และประวัติการจองแบบเรียลไทม์ · แบดมินตัน@สินธานี
+            วิเคราะห์รายรับ จำนวนคิว และประวัติการจองแบบเรียลไทม์ · {VENUE.name}
           </span>
         </div>
       </div>

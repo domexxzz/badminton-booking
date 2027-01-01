@@ -16,6 +16,7 @@ import {
 } from "@/components/icons";
 import { formatBaht, formatTime } from "@/lib/format";
 import { formatHour, getVenueStatus, isActive, type Occupancy, type VenueStatus } from "@/lib/slots";
+import { VENUE } from "@/lib/venue";
 
 type Court = {
   id: number;
@@ -58,18 +59,24 @@ export function HomeClientView({
 
   return (
     <div className="home-view">
-      {/* Top Hero Card: Banner 02.jpg + CTA + Info Bar */}
-      <section className="home-hero-card" aria-label="แบดมินตัน@สินธานี">
+      {/* Top Hero Card: Banner + CTA + Info Bar */}
+      <section className="home-hero-card" aria-label={VENUE.name}>
         <div className="home-hero-banner">
           <Image
-            src="/brand/02.jpg"
-            alt="แบดมินตัน @สินธานี"
-            width={1024}
-            height={1024}
+            src={VENUE.banner.src}
+            alt={VENUE.banner.hasName ? VENUE.name : ""}
+            width={VENUE.banner.width}
+            height={VENUE.banner.height}
             priority
             sizes="(max-width: 480px) 100vw, 448px"
             className="home-hero-banner-img"
           />
+          {!VENUE.banner.hasName && (
+            <div className="home-hero-title">
+              <strong>{VENUE.name}</strong>
+              <span>{VENUE.slogan}</span>
+            </div>
+          )}
           <Link
             href={status.isOpen ? "/book" : `/book?${targetDateParam}`}
             className="home-hero-cta"

@@ -29,7 +29,16 @@ services:
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
         sync: false
+      # Which venue in src/lib/venue.ts. Unset = the current one. Read at build time.
+      - key: NEXT_PUBLIC_VENUE
+        sync: false
+      # Where customers pay: MERCHANT_QR, or else PROMPTPAY_ID. With neither, the booking
+      # page says payment is not set up; no account is built into the code.
+      - key: MERCHANT_QR
+        sync: false
       - key: PROMPTPAY_ID
+        sync: false
+      - key: PAYMENT_BANK_NAME
         sync: false
       # Slip check: without these every slip is labelled "mismatch" for the admin.
       - key: EASYSLIP_API_KEY
@@ -38,7 +47,7 @@ services:
         sync: false
       - key: SLIP_RECEIVER_BANK_ACCOUNT
         sync: false
-      # Only when the shop's merchant QR changes; otherwise the built-in one is used.
+      # Read from MERCHANT_QR by itself; set it only if slips show a different one.
       - key: SLIP_RECEIVER_BILLER_ID
         sync: false
       - key: LINE_LOGIN_CHANNEL_ID

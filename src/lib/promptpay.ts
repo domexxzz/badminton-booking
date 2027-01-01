@@ -34,22 +34,6 @@ export function parseTarget(raw: string): Target {
   throw new Error("PromptPay ID must be a 10-digit mobile, 13-digit ID or 15-digit e-wallet");
 }
 
-/** Default Bangkok Bank Merchant Pro QR payload for แบดมินตัน@สินธานี (อัครเนย์ ลาน้ำเที่ยง, ร้านค้า 1077272). */
-export const BBL_MERCHANT_PRO_QR =
-  "00020101021130820016A000000677010112011501075360003740602150060000010772720320261018I700000000000053037645802TH5907akkanay62240720BED4256284C54781AC086304C8A7";
-
-export const BBL_MERCHANT_INFO = {
-  bank: "ธนาคารกรุงเทพ (Bangkok Bank)",
-  accountName: "นาย อัครเนย์ ลาน้ำเที่ยง",
-  shortName: "อัครเนย์",
-  merchantId: "1077272",
-  type: "Bangkok Bank Merchant Pro",
-  // Biller ID carried in tag 30 of BBL_MERCHANT_PRO_QR above; slips of a bill
-  // payment name this as the receiver instead of a bank account. Change it
-  // together with the QR, or override it with SLIP_RECEIVER_BILLER_ID.
-  billerId: "010753600037406",
-} as const;
-
 function parseEmvCoTags(payload: string): { id: string; val: string }[] {
   const tags: { id: string; val: string }[] = [];
   let i = 0;
@@ -63,6 +47,23 @@ function parseEmvCoTags(payload: string): { id: string; val: string }[] {
     i += 4 + len;
   }
   return tags;
+}
+
+/** How every complete QR payload starts. */
+export const MERCHANT_QR_PREFIX = "000201";
+
+/** A complete merchant QR payload whose checksum holds, so a mistyped one is never shown. */
+export function isMerchantQr(payload: string): boolean {
+  return payload.startsWith(MERCHANT_QR_PREFIX) && payload.slice(-4).toUpperCase() === crc16(payload.slice(0, -4));
+}
+
+/**
+ * The biller ID a bill-payment QR carries (tag 30, sub-tag 01). Slips of that payment
+ * name it as the receiver instead of a bank account.
+ */
+export function merchantBillerId(payload: string): string | null {
+  const billPayment = parseEmvCoTags(payload).find((t) => t.id === "30");
+  return (billPayment && parseEmvCoTags(billPayment.val).find((t) => t.id === "01")?.val) || null;
 }
 
 function updateEmvCoAmount(rawPayload: string, amount?: number): string {
@@ -97,8 +98,8 @@ export function promptPayPayload(rawTarget: string, amount?: number): string {
     throw new Error("Amount must be a positive number");
   }
 
-  // If the target is already a complete EMVCo payload (e.g. Bangkok Bank Merchant Pro)
-  if (rawTarget.startsWith("000201")) {
+  // The target can already be a complete EMVCo payload (a bank's merchant QR).
+  if (rawTarget.startsWith(MERCHANT_QR_PREFIX)) {
     return updateEmvCoAmount(rawTarget, amount);
   }
 

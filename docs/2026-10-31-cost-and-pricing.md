@@ -292,6 +292,7 @@ Billing ดู (SYSTEM_STATUS บอกว่า "backup ยังไม่ไ�
 
 - `venue_settings` มี `check (id = 1)` — **1 ฐานข้อมูล = 1 สนาม โดยการออกแบบ**
 - ไม่มีคอลัมน์ `venue_id` หรือ `tenant` ที่ไหนเลย
+- *(แก้แล้ว 1 ม.ค. 2027: บัญชีรับเงินย้ายไปเป็นค่าตั้ง ชื่อร้านอยู่ที่ `src/lib/venue.ts` ดู [demo-and-new-venue.md](demo-and-new-venue.md))*
 - QR merchant ของสนามสินธานีฝังอยู่ใน `src/lib/promptpay.ts` (`BBL_MERCHANT_PRO_QR`)
   — ไฟล์นี้ AGENTS.md ระบุว่าต้องให้เจ้าของอนุมัติก่อนแก้
 - ชื่อ "แบดมินตัน@สินธานี" ฝังอยู่ใน **12 ไฟล์** (`layout.tsx`, `config.ts`,

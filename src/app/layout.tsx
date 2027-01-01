@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Prompt } from "next/font/google";
+import { VENUE } from "@/lib/venue";
 import "./globals.css";
 
 const prompt = Prompt({
@@ -9,8 +10,8 @@ const prompt = Prompt({
 });
 
 export const metadata: Metadata = {
-  title: "แบดมินตัน@สินธานี - จองสนามแบดมินตัน",
-  description: "ระบบจองสนามแบดมินตัน แบดมินตัน@สินธานี เช็คคิวว่างแบบเรียลไทม์ ชำระผ่าน PromptPay",
+  title: `${VENUE.name} - จองสนามแบดมินตัน`,
+  description: `ระบบจองสนามแบดมินตัน ${VENUE.name} เช็คคิวว่างแบบเรียลไทม์ ชำระผ่าน PromptPay`,
 };
 
 export const viewport: Viewport = {

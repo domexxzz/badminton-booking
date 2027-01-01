@@ -629,13 +629,13 @@ await as(U1);
 await expectError("customers cannot change the shop contact",
   `select update_shop_contact('x', '0812345678', 'abc')`, "FORBIDDEN");
 await as(ADMIN);
-await expectError("phone must be a Thai number", `select update_shop_contact('Akkanay', '12345', null)`, "INVALID_PHONE");
+await expectError("phone must be a Thai number", `select update_shop_contact('Shop Admin', '12345', null)`, "INVALID_PHONE");
 await expectError("LINE must be an ID or a LINE link",
-  `select update_shop_contact('Akkanay', null, 'https://evil.example/x')`, "INVALID_LINE");
-await db.query(`select update_shop_contact(' Akkanay ', '082-945-7278', '@sinthani')`);
+  `select update_shop_contact('Shop Admin', null, 'https://evil.example/x')`, "INVALID_LINE");
+await db.query(`select update_shop_contact(' Shop Admin ', '081-234-5678', '@myshop')`);
 const contact = (await db.query(`select contact_name, contact_phone, contact_line from venue_settings where id = 1`)).rows[0];
 check("admin saves the shop contact (phone digits only)",
-  contact.contact_name === "Akkanay" && contact.contact_phone === "0829457278" && contact.contact_line === "@sinthani");
+  contact.contact_name === "Shop Admin" && contact.contact_phone === "0812345678" && contact.contact_line === "@myshop");
 
 // ---- Optional QR or bank account for refunds (0016) ----
 const refundUser = "abababab-abab-abab-abab-abababababab";

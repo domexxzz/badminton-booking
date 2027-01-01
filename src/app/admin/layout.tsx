@@ -6,6 +6,7 @@ import { AdminNav } from "@/components/admin/AdminNav";
 import { NoAdminAccess } from "@/components/admin/NoAdminAccess";
 import { RealtimeNotificationBanner } from "@/components/RealtimeNotificationBanner";
 import { getSessionUser } from "@/lib/supabase/server";
+import { VENUE } from "@/lib/venue";
 
 export const dynamic = "force-dynamic";
 
@@ -30,11 +31,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
         <div className="row" style={{ flexWrap: "nowrap" }}>
           <Link href="/admin" className="brand-lockup">
             <Image
-              src="/brand/logo.png"
-              alt="สินธานีแบดมินตัน"
+              src={VENUE.logo}
+              alt={`โลโก้${VENUE.shortName}`}
               width={46}
               height={46}
-              className="brand-sinthani"
+              className="brand-logo"
               priority
             />
             <div className="brand-lockup-text">

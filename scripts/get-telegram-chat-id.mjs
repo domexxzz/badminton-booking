@@ -17,7 +17,7 @@ async function main() {
   if (updates.length === 0) {
     console.log("No messages found yet.");
     console.log("Please make sure:");
-    console.log("1. Add @sinthanee_bot to your Telegram group (https://t.me/+QRPdrWxHBuo2NDg1)");
+    console.log("1. Add your bot to your Telegram group");
     console.log("2. Type a message in the group (e.g. 'hello' or '/start')");
     console.log("3. Run this script again.");
     return;

@@ -1,6 +1,7 @@
 // Fills a Supabase project with demo users and bookings so the board looks alive.
-// Runs against localhost, or a cloud DEV project only with ALLOW_REMOTE_DEMO_SEED=1.
-// Never run it against the shop's live project. Usage: npm run seed:demo
+// Runs against localhost, or the one cloud DEV project whose ref is in ALLOW_REMOTE_DEMO_SEED.
+// Never run it against a shop's live project: it stops by itself when the project has a
+// user who is not @demo.test. Usage: npm run seed:demo (steps: docs/demo-and-new-venue.md)
 import { createClient } from "@supabase/supabase-js";
 import { readFileSync, writeFileSync } from "node:fs";
 
@@ -19,9 +20,10 @@ loadEnv(new URL("../.env.local", import.meta.url));
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL ?? "";
 const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY ?? "";
 const isLocal = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(url);
-if (!url || (!isLocal && process.env.ALLOW_REMOTE_DEMO_SEED !== "1")) {
+const projectRef = url.match(/^https:\/\/([a-z0-9]+)\.supabase\.co\/?$/)?.[1];
+if (!isLocal && (!projectRef || process.env.ALLOW_REMOTE_DEMO_SEED !== projectRef)) {
   console.error(
-    `Refusing to seed ${url || "(no NEXT_PUBLIC_SUPABASE_URL)"}: set ALLOW_REMOTE_DEMO_SEED=1 for a cloud DEV project.`,
+    `Refusing to seed ${url || "(no NEXT_PUBLIC_SUPABASE_URL)"}: set ALLOW_REMOTE_DEMO_SEED to the ref of the cloud DEV project you mean.`,
   );
   process.exit(1);
 }
@@ -33,9 +35,15 @@ if (!serviceKey) {
 const db = createClient(url, serviceKey, { auth: { persistSession: false } });
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
+const { data: list, error: listError } = await db.auth.admin.listUsers({ perPage: 200 });
+if (listError) throw listError;
+const realUsers = list.users.filter((u) => !u.email?.endsWith("@demo.test"));
+if (realUsers.length > 0) {
+  console.error(`Refusing to seed: this project has ${realUsers.length} user(s) who are not @demo.test.`);
+  process.exit(1);
+}
+
 async function ensureUser(email, name) {
-  const { data: list, error } = await db.auth.admin.listUsers({ perPage: 200 });
-  if (error) throw error;
   const found = list.users.find((u) => u.email === email);
   if (found) return found.id;
   const { data, error: createError } = await db.auth.admin.createUser({
@@ -62,10 +70,20 @@ async function loginLink(email, next) {
 
 const adminId = await ensureUser("admin@demo.test", "แอดมินร้าน");
 const customerId = await ensureUser("somchai@demo.test", "สมชาย ใจดี");
-await db.from("profiles").update({ is_admin: true, phone: "0800000000" }).eq("id", adminId);
+const { error: adminError } = await db.from("profiles").update({ is_admin: true, phone: "0800000000" }).eq("id", adminId);
+if (adminError) throw adminError;
+const { error: contactError } = await db
+  .from("venue_settings")
+  .update({ contact_name: "แอดมินตัวอย่าง", contact_phone: null, contact_line: null })
+  .eq("id", 1);
+if (contactError) throw contactError;
+const { data: courts, error: courtsError } = await db.from("courts").select("id, price_per_hour");
+if (courtsError) throw courtsError;
+const price = (courtId, hours) => Number(courts.find((c) => c.id === courtId).price_per_hour) * hours;
 
 // Fresh demo bookings each run.
-await db.from("bookings").delete().in("user_id", [adminId, customerId]);
+const { error: deleteError } = await db.from("bookings").delete().in("user_id", [adminId, customerId]);
+if (deleteError) throw deleteError;
 const now = new Date(Date.now() + 7 * 3600e3).getUTCHours(); // Bangkok hour
 const later = Math.min(Math.max(now + 1, 9), 20);
 const rows = [
@@ -80,7 +98,7 @@ const rows = [
   user_id: adminId,
   starts_at: at(r.day, r.hour),
   ends_at: at(r.day, r.hour + r.hours),
-  amount: 130 * r.hours,
+  amount: price(r.court_id, r.hours),
   status: "confirmed",
   channel: r.channel,
   customer_name: r.customer_name,
@@ -90,11 +108,11 @@ const rows = [
 rows.push(
   {
     court_id: 4, user_id: customerId, starts_at: at(0, 20), ends_at: at(0, 22),
-    amount: 260.37, status: "confirmed", channel: "online",
+    amount: price(4, 2), status: "confirmed", channel: "online",
   },
   {
     court_id: 3, user_id: customerId, starts_at: at(1, later), ends_at: at(1, later + 1),
-    amount: 130.21, status: "pending_payment", channel: "online",
+    amount: price(3, 1), status: "pending_payment", channel: "online",
     hold_expires_at: new Date(Date.now() + 15 * 60e3).toISOString(),
   },
 );

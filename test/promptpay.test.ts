@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { crc16, parseTarget, promptPayPayload } from "../src/lib/promptpay";
+import { crc16, isMerchantQr, merchantBillerId, parseTarget, promptPayPayload } from "../src/lib/promptpay";
+import { MERCHANT_BILLER_ID, MERCHANT_QR } from "./fixtures/merchant-qr";
 
 describe("crc16", () => {
   test("matches the CRC-16/CCITT-FALSE check value", () => {
@@ -51,18 +52,28 @@ describe("promptPayPayload", () => {
     expect(() => promptPayPayload("0812345678", Number.NaN)).toThrow();
   });
 
-  test("accepts Bangkok Bank Merchant Pro EMVCo payload and injects dynamic amount", () => {
-    const bblPayload =
-      "00020101021130820016A000000677010112011501075360003740602150060000010772720320261018I700000000000053037645802TH5907akkanay62240720BED4256284C54781AC086304C8A7";
-
-    const withAmount = promptPayPayload(bblPayload, 150);
+  test("accepts a complete merchant QR payload and injects the amount", () => {
+    const withAmount = promptPayPayload(MERCHANT_QR, 150);
     expect(withAmount).toContain("010212"); // Dynamic QR
     expect(withAmount).toContain("5406150.00"); // Amount tag 54
-    expect(withAmount).toContain("5907akkanay");
+    expect(withAmount).toContain("5908TESTSHOP");
     expect(withAmount.endsWith(crc16(withAmount.slice(0, -4)))).toBe(true);
 
-    const withoutAmount = promptPayPayload(bblPayload);
-    expect(withoutAmount).toBe(bblPayload);
+    expect(promptPayPayload(MERCHANT_QR)).toBe(MERCHANT_QR);
   });
 });
 
+describe("merchant QR", () => {
+  test("is recognised only with an intact checksum", () => {
+    expect(isMerchantQr(MERCHANT_QR)).toBe(true);
+    expect(isMerchantQr(MERCHANT_QR.replace("TESTSHOP", "TESTSHIP"))).toBe(false);
+    expect(isMerchantQr(MERCHANT_QR.slice(0, -1))).toBe(false);
+    expect(isMerchantQr("0812345678")).toBe(false);
+    expect(isMerchantQr("")).toBe(false);
+  });
+
+  test("gives the biller ID slips will name as the receiver", () => {
+    expect(merchantBillerId(MERCHANT_QR)).toBe(MERCHANT_BILLER_ID);
+    expect(merchantBillerId(promptPayPayload("0812345678"))).toBeNull();
+  });
+});

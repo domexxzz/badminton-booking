@@ -30,7 +30,7 @@
 ## ติดตั้ง
 
 1. สร้างโปรเจกต์ที่ [supabase.com](https://supabase.com)
-2. เปิด SQL Editor แล้วรันไฟล์ใน `supabase/migrations/` ตามลำดับ 0001 → 0007 (เปิด extension **pg_cron** ก่อนรัน 0002)
+2. เปิด SQL Editor แล้วรันทุกไฟล์ใน `supabase/migrations/` เรียงตามเลข (เปิด extension **pg_cron** ก่อนรัน 0002)
    (ถ้าใช้ Supabase CLI: `supabase db push`)
    ตอนขึ้นเว็บจริง: รัน `supabase/ops/keep-warm.sql` (แก้ URL ให้ตรงโดเมน) ให้ระบบยิงเว็บทุก 5 นาที กันเซิร์ฟเวอร์หลับ
 3. Authentication → URL Configuration: เพิ่ม `http://localhost:3000/auth/callback` (และโดเมนจริงตอนขึ้นระบบ) ใน Redirect URLs
@@ -41,7 +41,7 @@
    ```bash
    cp .env.example .env.local
    ```
-   ใส่ `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` และ `PROMPTPAY_ID` (เบอร์มือถือหรือเลขบัตรประชาชนที่ผูกพร้อมเพย์ของร้าน)
+   ใส่ `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` และช่องทางรับเงินของร้านหนึ่งอย่าง: `MERCHANT_QR` (ข้อความเต็มใน QR ร้านค้า) หรือ `PROMPTPAY_ID` (เบอร์มือถือหรือเลขบัตรประชาชนที่ผูกพร้อมเพย์) ถ้าไม่ใส่ หน้าจองจะบอกว่ายังไม่ได้ตั้งค่าการรับเงิน
 5. รัน:
    ```bash
    npm install
@@ -54,6 +54,8 @@
    ```
 
 แก้ชื่อหรือราคาสนามได้ที่ตาราง `public.courts`
+
+ชื่อร้าน โลโก้ ที่อยู่ และกฎของสนามอยู่ที่ `src/lib/venue.ts` · ตั้งเว็บให้สนามใหม่ หรือเปิดเว็บด้วยข้อมูลตัวอย่าง ดู [docs/demo-and-new-venue.md](docs/demo-and-new-venue.md)
 
 ### เข้าสู่ระบบด้วย LINE และแจ้งเตือนร้านทาง LINE
 

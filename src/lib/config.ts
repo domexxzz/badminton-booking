@@ -1,6 +1,5 @@
 // Keep customer-facing limits in sync with the latest booking migration.
 export const BOOKING_RULES = {
-  venueName: "แบดมินตัน@สินธานี",
   openHour: 9,
   closeHour: 23,
   stepMinutes: 30,

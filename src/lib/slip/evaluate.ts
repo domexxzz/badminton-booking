@@ -10,7 +10,7 @@ export type Expectation = {
   now: Date;
   promptPayId: string | null;
   bankAccount: string | null;
-  /** Bill-payment receiver (Bangkok Bank Merchant Pro and friends). */
+  /** Bill-payment receiver, for shops paid through a merchant QR. */
   billerId: string | null;
   receiverNames: string[];
 };

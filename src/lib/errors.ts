@@ -1,3 +1,5 @@
+import { SELF_CANCEL_RULE } from "./cancel-policy";
+
 // Maps the error codes raised by the SQL RPCs to messages for customers.
 const MESSAGES: Record<string, string> = {
   NOT_AUTHENTICATED: "กรุณาเข้าสู่ระบบก่อน",
@@ -34,7 +36,7 @@ const MESSAGES: Record<string, string> = {
   CANNOT_REMOVE_SELF: "ถอนสิทธิ์แอดมินของตัวเองไม่ได้ ให้แอดมินคนอื่นทำ",
   LAST_ADMIN: "ต้องมีแอดมินอย่างน้อย 1 คน",
   USER_NOT_FOUND: "ไม่พบผู้ใช้นี้",
-  CANCEL_DEADLINE_PASSED: "เลยเวลายกเลิกเองแล้ว (ยกเลิกได้ถึง 12:00 น. ของวันที่เล่น) กรุณาติดต่อร้าน",
+  CANCEL_DEADLINE_PASSED: `เลยเวลายกเลิกเองแล้ว (ยกเลิกได้ถึง ${SELF_CANCEL_RULE}) กรุณาติดต่อร้าน`,
   NOT_COACH: "บัญชีนี้ยังไม่ได้เปิดสิทธิ์โค้ช กรุณาติดต่อร้าน",
   INVALID_AMOUNT: "ยอดเงินไม่ถูกต้อง ต้องเป็นจำนวนเต็มบาท และไม่เกินราคาปกติ",
   NO_REFUND_NEEDED: "การจองนี้ยังไม่ได้ชำระเงิน ยกเลิกได้เลยโดยไม่ต้องขอคืนเงิน",

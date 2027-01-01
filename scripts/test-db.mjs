@@ -480,13 +480,37 @@ const { rows: [singleB] } = await db.query(
 check("single-court create_booking generates a group_id",
   singleB && singleB.group_id !== null && singleB.court_id === 4);
 
-// ---- Self-cancel deadline (0013) ----
+// ---- Self-cancel deadline (0013, moved to the day before in 0039) ----
 const deadline = async (start) =>
   new Date((await db.query(`select self_cancel_deadline($1::timestamptz) as d`, [start])).rows[0].d).toISOString();
-check("evening booking: cancel until 12:00 that day",
-  (await deadline("2026-10-20T18:00:00+07:00")) === new Date("2026-10-20T12:00:00+07:00").toISOString());
-check("morning booking: cancel until it starts",
-  (await deadline("2026-10-20T09:30:00+07:00")) === new Date("2026-10-20T09:30:00+07:00").toISOString());
+check("evening booking: cancel until 12:00 the day before",
+  (await deadline("2026-10-20T18:00:00+07:00")) === new Date("2026-10-19T12:00:00+07:00").toISOString());
+check("morning booking: cancel until 12:00 the day before",
+  (await deadline("2026-10-20T09:30:00+07:00")) === new Date("2026-10-19T12:00:00+07:00").toISOString());
+check("early booking: the day before is counted in Bangkok, across a year",
+  (await deadline("2027-01-01T06:30:00+07:00")) === new Date("2026-12-31T12:00:00+07:00").toISOString());
+
+// Both ways a customer can cancel must refuse once the deadline is behind us.
+{
+  const lateUser = "99999999-9999-9999-9999-000000000039";
+  await db.exec(`insert into auth.users (id, email) values ('${lateUser}','late-cancel@example.invalid')`);
+  const paid = await paidBooking(lateUser, 1, day3(4), 1);
+  // Tonight's booking: its deadline was noon yesterday, whatever time this runs.
+  const tonight = `((now() at time zone 'Asia/Bangkok')::date + time '23:59') at time zone 'Asia/Bangkok'`;
+  const move = (id, startSql) => db.exec(
+    `update bookings set starts_at = ${startSql}, ends_at = ${startSql} + interval '1 hour' where id = '${id}'`);
+  await move(paid.id, tonight);
+  await as(lateUser);
+  await expectError("a paid booking for today cannot be self-cancelled",
+    `select request_cancel('${paid.id}', null, null, '0000000000')`, "CANCEL_DEADLINE_PASSED");
+  await db.exec(`update bookings set pay_later = true, paid_at = null where id = '${paid.id}'`);
+  await expectError("an unpaid pay-later booking for today cannot be self-cancelled",
+    `select cancel_booking('${paid.id}')`, "CANCEL_DEADLINE_PASSED");
+  check("the refused booking stays confirmed", (await bookingRow(paid.id)).status === "confirmed");
+  await as(ADMIN);
+  await db.query(`select cancel_booking('${paid.id}')`);
+  check("an admin can still cancel after the deadline", (await bookingRow(paid.id)).status === "cancelled");
+}
 check("cancelled booking waits for the refund",
   (await db.query(`select status, refund_amount from booking_requests where id = '${cq.id}'`)).rows[0].status === "approved"
   && Number(cq.refund_amount) === Number(rb.amount) && cq.status === "refund_pending");

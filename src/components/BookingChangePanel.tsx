@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cancelBooking } from "@/app/actions";
 import { withdrawRequest } from "@/app/request-actions";
+import { SELF_CANCEL_RULE } from "@/lib/cancel-policy";
 import { formatSlot } from "@/lib/format";
 import { CancelRequestForm } from "./CancelRequestForm";
 import { RescheduleForm } from "./RescheduleForm";
@@ -107,8 +108,8 @@ export function BookingChangePanel({
       {mode === "menu" && (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           {canCancel
-            ? `${unpaidPayLater ? "ยกเลิกเองได้ถึง" : "ยกเลิกเองและรับเงินคืนได้ถึง"} ${cancelDeadlineText} (12:00 น. ของวันที่เล่น)`
-            : `เลยเวลายกเลิกเองแล้ว (ยกเลิกได้ถึง 12:00 น. ของวันที่เล่น) ถ้าจำเป็นต้องยกเลิก กรุณาติดต่อร้าน`}
+            ? `${unpaidPayLater ? "ยกเลิกเองได้ถึง" : "ยกเลิกเองและรับเงินคืนได้ถึง"} ${cancelDeadlineText} (${SELF_CANCEL_RULE})`
+            : `เลยเวลายกเลิกเองแล้ว (ยกเลิกได้ถึง ${SELF_CANCEL_RULE}) ถ้าจำเป็นต้องยกเลิก กรุณาติดต่อร้าน`}
         </p>
       )}
       {mode === "menu" && error && <p className="error">{error}</p>}

@@ -1,6 +1,6 @@
+import { SELF_CANCEL_RULE } from "@/lib/cancel-policy";
 import Link from "next/link";
 import type { Metadata } from "next";
-import { SELF_CANCEL_RULE } from "@/lib/cancel-policy";
 
 export const metadata: Metadata = {
   title: "วิธีใช้งาน - แบดมินตัน@สินธานี",

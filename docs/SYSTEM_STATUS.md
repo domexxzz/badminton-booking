@@ -137,7 +137,8 @@ Email login was completely broken and is now working end to end:
    (`verify_status`, `verify_reasons`). It never confirms anything.
 5. An admin approves in `/admin/review` → `review_payment`, which checks `is_admin()`.
 6. A customer can cancel until **12:00 on the day before play** (0039) with a refund QR or a typed
-   bank account (`request_cancel`, 0016). An admin attaches the refund slip, and can cancel later.
+   bank account (`request_cancel`). Cancelling takes the whole bill, so a bill over several days
+   counts from its **first** day (0040). An admin attaches the refund slip, and can cancel later.
 
 A **lesson** is an ordinary booking with a coach attached (0019), so every step above is
 unchanged. The only difference is the bill: `amount` is court price **plus** `lesson_fee`, and

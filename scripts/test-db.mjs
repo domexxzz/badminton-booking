@@ -511,6 +511,60 @@ check("early booking: the day before is counted in Bangkok, across a year",
   await db.query(`select cancel_booking('${paid.id}')`);
   check("an admin can still cancel after the deadline", (await bookingRow(paid.id)).status === "cancelled");
 }
+
+// One bill can cover several days; its first day sets the deadline for all of it (0040).
+{
+  const bill = async (n) => {
+    const uid = `99999999-9999-9999-9999-00000000004${n}`;
+    await db.exec(`insert into auth.users (id, email) values ('${uid}','bill-${n}@example.invalid')`);
+    await as(uid);
+    const items = [{ court_id: 1, starts_at: day3(4), hours: 1 }, { court_id: 1, starts_at: day4(4), hours: 1 }];
+    const { rows: [lead] } = await db.query(`select * from create_cart_booking('${JSON.stringify(items)}'::jsonb)`);
+    await db.exec(`insert into storage.objects (bucket_id, name) values ('slips', '${uid}/${lead.id}-1.jpg')`);
+    await db.query(`select submit_slip('${lead.id}', '${uid}/${lead.id}-1.jpg')`);
+    await as(ADMIN);
+    await db.query(`select review_payment('${lead.id}', true)`);
+    const { rows } = await db.query(`select * from bookings where group_id = '${lead.group_id}' order by starts_at`);
+    return { uid, first: rows[0], last: rows[1], group: lead.group_id };
+  };
+  const statuses = async (b) => (await db.query(
+    `select string_agg(status::text, ',' order by starts_at) as s from bookings where group_id = '${b.group}'`)).rows[0].s;
+  const startFirst = (b, startSql) => db.exec(
+    `update bookings set starts_at = ${startSql}, ends_at = ${startSql} + interval '1 hour' where id = '${b.first.id}'`);
+  const refund = (b) => `select * from request_cancel('${b.last.id}', null, null, '0000000000')`;
+
+  const early = await bill(1);
+  check("a paid bill can cover two days", (await statuses(early)) === "confirmed,confirmed" && early.first.id !== early.last.id);
+  await as(early.uid);
+  const { rows: [back] } = await db.query(refund(early));
+  check("before the first day's deadline the whole bill is cancelled and refunded",
+    (await statuses(early)) === "cancelled,cancelled"
+    && Number(back.refund_amount) === Number(early.first.amount) + Number(early.last.amount));
+
+  const played = await bill(2);
+  await startFirst(played, "now() - interval '1 day'");
+  await as(played.uid);
+  await expectError("a bill whose first day was played cannot be refunded from a later day", refund(played), "CANCEL_DEADLINE_PASSED");
+  check("the refused bill keeps every court and asks for no refund", (await statuses(played)) === "confirmed,confirmed"
+    && (await db.query(`select count(*)::int as n from booking_requests where user_id = '${played.uid}'`)).rows[0].n === 0);
+  await startFirst(played, "now() + interval '5 minutes'");
+  await expectError("nor once only the first day's deadline has passed", refund(played), "CANCEL_DEADLINE_PASSED");
+  await db.exec(`update bookings set pay_later = true, paid_at = null where group_id = '${played.group}'`);
+  await expectError("an unpaid pay-later bill follows its first day too",
+    `select cancel_booking('${played.last.id}')`, "CANCEL_DEADLINE_PASSED");
+  await as(ADMIN);
+  await db.query(`select cancel_booking('${played.last.id}')`);
+  check("an admin can still cancel a bill after its first day's deadline", (await statuses(played)) === "cancelled,cancelled");
+
+  const partly = await bill(3);
+  await startFirst(partly, "now() - interval '1 day'");
+  await db.exec(`update bookings set status = 'cancelled' where id = '${partly.first.id}'`);
+  await as(partly.uid);
+  const { rows: [rest] } = await db.query(refund(partly));
+  check("a court already cancelled does not set the deadline", Number(rest.refund_amount) === Number(partly.last.amount));
+  check("customers cannot call the bill deadline helper", !(await db.query(
+    `select has_function_privilege('authenticated', 'public.bill_cancel_deadline(uuid)', 'execute') as p`)).rows[0].p);
+}
 check("cancelled booking waits for the refund",
   (await db.query(`select status, refund_amount from booking_requests where id = '${cq.id}'`)).rows[0].status === "approved"
   && Number(cq.refund_amount) === Number(rb.amount) && cq.status === "refund_pending");

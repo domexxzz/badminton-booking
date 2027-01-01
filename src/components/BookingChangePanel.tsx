@@ -4,7 +4,6 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { cancelBooking } from "@/app/actions";
 import { withdrawRequest } from "@/app/request-actions";
-import { SELF_CANCEL_RULE } from "@/lib/cancel-policy";
 import { formatSlot } from "@/lib/format";
 import { CancelRequestForm } from "./CancelRequestForm";
 import { RescheduleForm } from "./RescheduleForm";
@@ -28,6 +27,7 @@ export function BookingChangePanel({
   pending,
   canCancel,
   cancelDeadlineText,
+  cancelRule,
   unpaidPayLater = false,
   allowReschedule = true,
 }: {
@@ -40,6 +40,8 @@ export function BookingChangePanel({
   pending: PendingRequest | null;
   canCancel: boolean;
   cancelDeadlineText: string;
+  /** The deadline in words; a bill over several days counts from its first day. */
+  cancelRule: string;
   /** Nothing was paid yet, so cancelling needs no refund QR. */
   unpaidPayLater?: boolean;
   /** A lesson keeps the time the coach agreed to, so only cancelling is offered. */
@@ -108,8 +110,8 @@ export function BookingChangePanel({
       {mode === "menu" && (
         <p className="muted" style={{ margin: 0, fontSize: 14 }}>
           {canCancel
-            ? `${unpaidPayLater ? "ยกเลิกเองได้ถึง" : "ยกเลิกเองและรับเงินคืนได้ถึง"} ${cancelDeadlineText} (${SELF_CANCEL_RULE})`
-            : `เลยเวลายกเลิกเองแล้ว (ยกเลิกได้ถึง ${SELF_CANCEL_RULE}) ถ้าจำเป็นต้องยกเลิก กรุณาติดต่อร้าน`}
+            ? `${unpaidPayLater ? "ยกเลิกเองได้ถึง" : "ยกเลิกเองและรับเงินคืนได้ถึง"} ${cancelDeadlineText} (${cancelRule})`
+            : `เลยเวลายกเลิกเองแล้ว (ยกเลิกได้ถึง ${cancelRule}) ถ้าจำเป็นต้องยกเลิก กรุณาติดต่อร้าน`}
         </p>
       )}
       {mode === "menu" && error && <p className="error">{error}</p>}

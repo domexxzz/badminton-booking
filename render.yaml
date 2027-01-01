@@ -15,6 +15,10 @@ services:
     envVars:
       - key: NODE_VERSION
         value: "24"
+      # Who may open the site: "public" opens it to customers; anything else, or unset,
+      # keeps it to admins only (src/lib/site-access.ts). Redeploy after changing it.
+      - key: SITE_ACCESS
+        sync: false
       # The public address of this service, e.g. https://badminton-booking.onrender.com.
       # Read at build time: redeploy after changing it.
       - key: NEXT_PUBLIC_SITE_URL

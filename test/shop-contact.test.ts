@@ -3,18 +3,18 @@ import { formatPhone, lineUrl } from "../src/lib/contact-format";
 
 describe("formatPhone", () => {
   test("formats mobile and landline numbers", () => {
-    expect(formatPhone("0829457278")).toBe("082-945-7278");
+    expect(formatPhone("0812345678")).toBe("081-234-5678");
     expect(formatPhone("021234567")).toBe("02-123-4567");
   });
 });
 
 describe("lineUrl", () => {
   test("turns a personal LINE ID into an add-friend link", () => {
-    expect(lineUrl("akkanay.b")).toBe("https://line.me/ti/p/~akkanay.b");
+    expect(lineUrl("somchai.b")).toBe("https://line.me/ti/p/~somchai.b");
   });
 
   test("turns an official account into its link", () => {
-    expect(lineUrl("@sinthani")).toBe("https://line.me/R/ti/p/%40sinthani");
+    expect(lineUrl("@myshop")).toBe("https://line.me/R/ti/p/%40myshop");
   });
 
   test("keeps a pasted LINE link as it is", () => {

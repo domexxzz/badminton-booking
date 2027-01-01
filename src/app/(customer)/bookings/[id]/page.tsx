@@ -13,6 +13,8 @@ import { ShopContactCard } from "@/components/ShopContactCard";
 import { SlipUploader } from "@/components/SlipUploader";
 import { canSelfCancel, selfCancelDeadline } from "@/lib/cancel-policy";
 import { STATUS_LABEL, formatBaht, formatDate, formatSlot, formatTime } from "@/lib/format";
+import { paymentReceiver } from "@/lib/payment-receiver";
+import { promptPayPayload } from "@/lib/promptpay";
 import { isSlipVerificationEnabled } from "@/lib/slip/verify-booking";
 import { getSessionUser } from "@/lib/supabase/server";
 
@@ -68,14 +70,7 @@ const VERIFY_FOR_CUSTOMER: Record<string, string> = {
   unreadable: "ระบบอ่านสลิปไม่ได้",
 };
 
-import { BBL_MERCHANT_INFO, BBL_MERCHANT_PRO_QR, promptPayPayload } from "@/lib/promptpay";
-
-async function promptPayQr(amount: number): Promise<string | null> {
-  const target =
-    process.env.BBL_MERCHANT_PRO_QR ||
-    (process.env.PROMPTPAY_ID?.startsWith("000201") ? process.env.PROMPTPAY_ID : null) ||
-    BBL_MERCHANT_PRO_QR;
-
+async function paymentQr(target: string, amount: number): Promise<string | null> {
   try {
     return await QRCode.toDataURL(promptPayPayload(target, amount), { margin: 2, width: 560 });
   } catch (error) {
@@ -83,7 +78,6 @@ async function promptPayQr(amount: number): Promise<string | null> {
     return null;
   }
 }
-
 
 export default async function BookingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ party?: string }> }) {
   const { id } = await params;
@@ -170,7 +164,8 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   const awaitingPayment = booking.status === "pending_payment" && !holdLapsed;
   const amountBaht = Math.round(totalAmount);
   const unpaidPayLater = booking.status === "confirmed" && booking.pay_later === true && !booking.paid_at;
-  const qr = awaitingPayment || unpaidPayLater ? await promptPayQr(amountBaht) : null;
+  const receiver = awaitingPayment || unpaidPayLater ? paymentReceiver(process.env) : null;
+  const qr = receiver ? await paymentQr(receiver.target, amountBaht) : null;
   const latestPayment = [...booking.payments].sort((a, b) => b.created_at.localeCompare(a.created_at))[0];
   const autoCheckProblem = latestPayment && VERIFY_FOR_CUSTOMER[latestPayment.verify_status];
 
@@ -236,7 +231,17 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         </section>
       )}
 
-      {awaitingPayment && (
+      {awaitingPayment && !(receiver && qr) && (
+        <div className="card stack" style={{ gap: 12 }}>
+          <h2 style={{ margin: 0 }}>ยังชำระเงินผ่านเว็บไม่ได้</h2>
+          <p className="error" style={{ margin: 0 }}>
+            สนามยังไม่ได้ตั้งค่าบัญชีรับเงิน กรุณาอย่าเพิ่งโอน และติดต่อสนามโดยตรง
+          </p>
+          <CancelButton bookingId={booking.id} />
+        </div>
+      )}
+
+      {awaitingPayment && receiver && qr && (
         <>
           <PaymentSlipReminder />
           {isPartyBooking && (
@@ -247,37 +252,22 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           )}
           <div className="card pay">
             <div>
-            {qr ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img className="qr" src={qr} alt="Bangkok Bank Thai QR Payment สำหรับชำระเงิน" />
-                <SaveQrButton dataUrl={qr} fileName={`bbl-qr-${amountBaht}-baht.png`} />
-              </>
-            ) : (
-              <p className="error">ไม่สามารถสร้าง QR ชำระเงินได้ กรุณาติดต่อแอดมิน</p>
-            )}
-          </div>
-          <div className="stack" style={{ gap: 12 }}>
-            <div className="bbl-payment-info card" style={{ background: "var(--surface-2)", border: "1px solid var(--border)", padding: "12px 14px", borderRadius: "10px" }}>
-              <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginBottom: 6 }}>
-                <span style={{ fontWeight: 700, color: "var(--foreground)", fontSize: 15 }}>
-                  🏦 ธนาคารกรุงเทพ (Bangkok Bank)
-                </span>
-                <span className="badge" style={{ fontSize: 12, background: "var(--primary)", color: "#fff" }}>
-                  Merchant Pro
-                </span>
-              </div>
-              <div style={{ fontSize: 14, display: "flex", flexDirection: "column", gap: 3 }}>
-                <div>
-                  <span className="muted">ชื่อบัญชี: </span>
-                  <strong>{BBL_MERCHANT_INFO.accountName}</strong>
-                </div>
-                <div>
-                  <span className="muted">รหัสร้านค้า: </span>
-                  <span style={{ fontFamily: "monospace", fontWeight: 600 }}>{BBL_MERCHANT_INFO.merchantId}</span>
-                </div>
-              </div>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img className="qr" src={qr} alt="QR สำหรับชำระเงิน" />
+              <SaveQrButton dataUrl={qr} fileName={`payment-qr-${amountBaht}-baht.png`} />
             </div>
+          <div className="stack" style={{ gap: 12 }}>
+            {(receiver.accountName || receiver.bankName) && (
+              <div className="card" style={{ background: "var(--surface-2)", border: "1px solid var(--border)", padding: "12px 14px", borderRadius: "10px", fontSize: 14 }}>
+                {receiver.bankName && <div style={{ fontWeight: 700, fontSize: 15, marginBottom: 4 }}>🏦 {receiver.bankName}</div>}
+                {receiver.accountName && (
+                  <div>
+                    <span className="muted">ชื่อบัญชี: </span>
+                    <strong>{receiver.accountName}</strong>
+                  </div>
+                )}
+              </div>
+            )}
 
             <div style={{ textAlign: "center" }}>
               <div className="muted">ยอดที่ต้องโอน {isMultiCourt ? `(รวม ${allBookings.length} สนาม)` : ""}</div>
@@ -328,13 +318,13 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
             <>
               <h2>🕒 ชำระภายหลัง · ค้างชำระ {formatBaht(totalAmount)}</h2>
               <p className="muted" style={{ margin: 0 }}>
-                สนามยืนยันแล้ว ชำระเมื่อสะดวกด้วย QR นี้ หรือที่เคาน์เตอร์ ร้านจะกดยืนยันเมื่อได้รับเงิน
+                สนามยืนยันแล้ว ชำระเมื่อสะดวก{qr ? "ด้วย QR นี้ หรือ" : ""}ที่เคาน์เตอร์ ร้านจะกดยืนยันเมื่อได้รับเงิน
               </p>
               {qr && (
                 <>
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img className="qr" src={qr} alt="QR ชำระเงินภายหลัง" />
-                  <SaveQrButton dataUrl={qr} fileName={`bbl-qr-${amountBaht}-baht.png`} />
+                  <SaveQrButton dataUrl={qr} fileName={`payment-qr-${amountBaht}-baht.png`} />
                 </>
               )}
             </>

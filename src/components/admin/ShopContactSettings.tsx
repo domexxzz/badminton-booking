@@ -49,7 +49,7 @@ export function ShopContactSettings({ current }: { current: ShopContact }) {
         <input
           id="contact-line"
           type="text"
-          placeholder="เช่น akkanay หรือ @sinthani หรือ https://lin.ee/…"
+          placeholder="เช่น myline หรือ @myshop หรือ https://lin.ee/…"
           maxLength={200}
           value={line}
           onChange={(e) => setLine(e.target.value)}

@@ -54,7 +54,7 @@ Everything below is live and verified unless marked otherwise.
 - **PR #20** — the receiver check understands a **bill payment**: EasySlip reports the
   receiver of a merchant-QR payment as proxy type `BILLERID` with a masked biller ID and no
   bank account at all. Matched against `SLIP_RECEIVER_BILLER_ID`, defaulting to the biller ID
-  of the merchant QR in `promptpay.ts`.
+  inside `MERCHANT_QR`.
 - **PR #21 (Ta)** — cart booking: several courts at several times in one bill, for customers
   and for admins, with migration `0017_multi_slot_bookings.sql`.
 - **PR #22** — repaired `adminUploadSlipFile` after #21: `status` was no longer selected (so
@@ -129,8 +129,9 @@ Email login was completely broken and is now working end to end:
 1. A customer picks courts and times in `/book`. `create_cart_booking` (0017) holds them, or
    `create_multi_booking` (0012) when the cart RPC is unavailable — the code falls back on its
    own. Bookings share a `group_id`, which makes one bill. The hold lasts **5 minutes**.
-2. The customer pays the merchant QR built in `src/lib/promptpay.ts` (`BBL_MERCHANT_PRO_QR`,
-   with a dynamic amount).
+2. The customer pays the QR built from `MERCHANT_QR`, or else `PROMPTPAY_ID`, with a dynamic
+   amount (`src/lib/payment-receiver.ts`). No account is built into the code: with neither
+   set, or a mistyped one, the page says payment is not set up.
 3. The customer uploads a slip to the private `slips` bucket. `submit_slip` sets
    `awaiting_review` and clears the hold.
 4. The optional auto-check (`verifyLatestSlip`) only **labels** the payment
@@ -190,10 +191,13 @@ and any `.env*` file.
 | `SUPABASE_SERVICE_ROLE_KEY` | slip check, webhook, LINE login, admin slip upload | those features are off |
 | `NEXT_PUBLIC_SITE_URL` | LINE callback, email links (read at **build** time — redeploy after changing) | LINE login off; email links point to localhost |
 | `EASYSLIP_API_KEY` | automatic slip check | admin checks every slip by hand |
-| `SLIP_RECEIVER_NAME` | receiver-name check | every slip shows "mismatch" |
-| `SLIP_RECEIVER_BILLER_ID` | merchant-QR receiver check | falls back to the biller ID in `promptpay.ts` |
+| `MERCHANT_QR` | the QR customers scan: full text of the shop's merchant QR (`000201…`) | `PROMPTPAY_ID` is used |
+| `PROMPTPAY_ID` | the QR customers scan when `MERCHANT_QR` is empty, and the PromptPay receiver check | with both empty, no QR: the page says payment is not set up |
+| `PAYMENT_BANK_NAME` | bank name on the payment card | not shown |
+| `NEXT_PUBLIC_VENUE` | which venue in `src/lib/venue.ts` (read at **build** time) | the current venue |
+| `SLIP_RECEIVER_NAME` | receiver-name check, and the account name on the payment card | every slip shows "mismatch" |
+| `SLIP_RECEIVER_BILLER_ID` | merchant-QR receiver check | read from `MERCHANT_QR` |
 | `SLIP_RECEIVER_BANK_ACCOUNT` | plain bank-transfer receiver check | unused for merchant-QR slips |
-| `PROMPTPAY_ID` | PromptPay proxy check | falls back to the other receiver checks |
 | `LINE_LOGIN_CHANNEL_ID`, `LINE_LOGIN_CHANNEL_SECRET` | LINE Login | LINE login button off |
 | `LINE_MESSAGING_TOKEN`, `LINE_NOTIFY_EVENTS` | LINE alerts | no LINE alerts |
 | `BANK_WEBHOOK_SECRET`, `BANK_APP_PACKAGES` | money-in inbox from the shop phone | webhook returns 503 |

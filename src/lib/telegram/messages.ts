@@ -10,7 +10,7 @@ export function escapeHtml(text: string): string {
 }
 
 export const siteUrl = () =>
-  (process.env.NEXT_PUBLIC_SITE_URL ?? "https://badminton-booking-ihw1.onrender.com").replace(/\/$/, "");
+  (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
 
 export type TelegramBookingSummary = BookingSummary & {
   party?: {

@@ -18,18 +18,11 @@ export function isSlipVerificationEnabled(): boolean {
 }
 
 function toRecord(result: ProviderResult, payment: PendingPayment): CheckRecord {
-  const envReceiver = receiverFromEnv(process.env);
-  const receiverNames =
-    envReceiver.receiverNames.length > 0
-      ? envReceiver.receiverNames
-      : ["อัครเนย์", "akkanay", "อัครเนย์ ลาน้ำเที่ยง", "นาย อัครเนย์ ลาน้ำเที่ยง"];
-
   return buildCheckRecord(result, {
     amountBaht: Number(payment.amount ?? payment.bookings!.amount),
     bookingCreatedAt: payment.bookings!.created_at,
     now: new Date(),
-    ...envReceiver,
-    receiverNames,
+    ...receiverFromEnv(process.env),
   });
 }
 

@@ -33,13 +33,13 @@ const exp = (overrides: Partial<Expectation> = {}): Expectation => ({
   ...overrides,
 });
 
-// What EasySlip reports for a Bangkok Bank Merchant Pro bill payment: no bank
+// What EasySlip reports for a merchant-QR bill payment: no bank
 // account at all, just the shop's biller ID behind a mask.
-const billSlip = (account = "XXXXXXXXXXX7406") =>
-  slip({}, { names: ["akkanay"], bankAccount: null, proxyType: "BILLERID", proxyAccount: account });
+const billSlip = (account = "XXXXXXXXXXX1234") =>
+  slip({}, { names: ["testshop"], bankAccount: null, proxyType: "BILLERID", proxyAccount: account });
 
 const billExp = (overrides: Partial<Expectation> = {}) =>
-  exp({ promptPayId: null, billerId: "010753600037406", receiverNames: ["akkanay"], ...overrides });
+  exp({ promptPayId: null, billerId: "000000000001234", receiverNames: ["testshop"], ...overrides });
 
 describe("maskedMatches", () => {
   test("compares position by position", () => {
@@ -154,7 +154,7 @@ describe("evaluateSlip", () => {
 
   test("does not accept a biller ID as if it were a PromptPay proxy", () => {
     // Same digits, but the slip calls it a biller: only billerId may clear it.
-    const asProxy = exp({ promptPayId: "010753600037406", billerId: null, receiverNames: ["akkanay"] });
+    const asProxy = exp({ promptPayId: "000000000001234", billerId: null, receiverNames: ["testshop"] });
     expect(evaluateSlip(billSlip(), asProxy).status).toBe("mismatch");
   });
 

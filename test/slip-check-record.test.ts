@@ -1,8 +1,8 @@
 import { describe, expect, test } from "vitest";
-import { BBL_MERCHANT_INFO } from "../src/lib/promptpay";
 import { buildCheckRecord, receiverFromEnv } from "../src/lib/slip/check-record";
 import type { Expectation } from "../src/lib/slip/evaluate";
 import type { ProviderResult, SlipFacts } from "../src/lib/slip/types";
+import { MERCHANT_BILLER_ID, MERCHANT_QR } from "./fixtures/merchant-qr";
 
 const ok = (overrides: Partial<SlipFacts> = {}, receiver: Partial<SlipFacts["receiver"]> = {}): ProviderResult => ({
   kind: "ok",
@@ -80,13 +80,13 @@ describe("receiverFromEnv", () => {
       receiverFromEnv({
         PROMPTPAY_ID: "0812345678",
         SLIP_RECEIVER_BANK_ACCOUNT: "123-4-56789-0",
-        SLIP_RECEIVER_BILLER_ID: "010753600037406",
+        SLIP_RECEIVER_BILLER_ID: "000000000001234",
         SLIP_RECEIVER_NAME: " สมชาย ใจดี , Somchai Jaidee ,",
       }),
     ).toEqual({
       promptPayId: "0812345678",
       bankAccount: "123-4-56789-0",
-      billerId: "010753600037406",
+      billerId: "000000000001234",
       receiverNames: ["สมชาย ใจดี", "Somchai Jaidee"],
     });
   });
@@ -100,8 +100,26 @@ describe("receiverFromEnv", () => {
     });
   });
 
-  test("falls back to the biller ID of the shop's own merchant QR", () => {
-    expect(receiverFromEnv({}).billerId).toBe(BBL_MERCHANT_INFO.billerId);
-    expect(receiverFromEnv({ SLIP_RECEIVER_BILLER_ID: "999" }).billerId).toBe("999");
+  test("takes the biller ID from the shop's own merchant QR, unless one is set", () => {
+    expect(receiverFromEnv({ MERCHANT_QR }).billerId).toBe(MERCHANT_BILLER_ID);
+    expect(receiverFromEnv({ PROMPTPAY_ID: MERCHANT_QR }).billerId).toBe(MERCHANT_BILLER_ID);
+    expect(receiverFromEnv({ MERCHANT_QR, SLIP_RECEIVER_BILLER_ID: "999" }).billerId).toBe("999");
+  });
+
+  test("ignores a leftover PromptPay ID while customers pay a merchant QR", () => {
+    expect(receiverFromEnv({ MERCHANT_QR, PROMPTPAY_ID: "0812345678" }).promptPayId).toBeNull();
+    expect(receiverFromEnv({ MERCHANT_QR: "000201broken", PROMPTPAY_ID: "0812345678" })).toMatchObject({
+      promptPayId: null,
+      billerId: null,
+    });
+  });
+
+  test("has no built-in receiver: with nothing set, no slip can be confirmed on its own", () => {
+    const receiver = receiverFromEnv({});
+    expect(receiver).toEqual({ promptPayId: null, bankAccount: null, billerId: null, receiverNames: [] });
+
+    const record = buildCheckRecord(ok(), exp(receiver));
+    expect(record.status).toBe("mismatch");
+    expect(record.reasons.at(-1)).toContain("ยังไม่ได้ตั้งค่า");
   });
 });

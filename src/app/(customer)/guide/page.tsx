@@ -1,9 +1,10 @@
 import Link from "next/link";
 import type { Metadata } from "next";
+import { VENUE } from "@/lib/venue";
 
 export const metadata: Metadata = {
-  title: "วิธีใช้งาน - แบดมินตัน@สินธานี",
-  description: "คู่มือการใช้งานระบบจองสนามและห้องก๊วน แบดมินตัน@สินธานี",
+  title: `วิธีใช้งาน - ${VENUE.name}`,
+  description: `คู่มือการใช้งานระบบจองสนามและห้องก๊วน ${VENUE.name}`,
 };
 
 // The guide is written here, not in the database: it changes when the site changes, so it
@@ -253,7 +254,7 @@ export default function GuidePage() {
         <div className="party-list-icon">📖</div>
         <div>
           <h1>วิธีใช้งาน</h1>
-          <span>ทุกฟังก์ชันของแบดมินตัน@สินธานี อธิบายทีละขั้น</span>
+          <span>ทุกฟังก์ชันของ{VENUE.name} อธิบายทีละขั้น</span>
         </div>
       </header>
 

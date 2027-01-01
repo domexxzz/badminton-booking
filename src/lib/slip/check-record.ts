@@ -1,4 +1,4 @@
-import { BBL_MERCHANT_INFO } from "../promptpay";
+import { isMerchantQr, merchantBillerId } from "../promptpay";
 import { evaluateSlip, type Expectation } from "./evaluate";
 import type { ProviderResult, VerifyStatus } from "./types";
 
@@ -15,14 +15,19 @@ type ReceiverConfig = Pick<Expectation, "promptPayId" | "bankAccount" | "billerI
 
 /**
  * Who the shop's money goes to, from PROMPTPAY_ID, SLIP_RECEIVER_BANK_ACCOUNT,
- * SLIP_RECEIVER_BILLER_ID and SLIP_RECEIVER_NAME. The biller ID falls back to the
- * one in the shop's default merchant QR, so a slip of a bill payment still checks out.
+ * SLIP_RECEIVER_BILLER_ID and SLIP_RECEIVER_NAME. The biller ID is read from the shop's
+ * own merchant QR when it is not set. Nothing is built in: a default receiver would let a
+ * slip paid to another shop confirm a booking here.
  */
 export function receiverFromEnv(env: Record<string, string | undefined>): ReceiverConfig {
+  // The same choice paymentReceiver() makes for the QR customers scan.
+  const merchantQr = env.MERCHANT_QR?.trim();
+  const qrTarget = merchantQr || env.PROMPTPAY_ID?.trim() || "";
   return {
-    promptPayId: env.PROMPTPAY_ID || null,
+    // Nobody is asked to pay PROMPTPAY_ID while a merchant QR is set, so a leftover one counts for nothing.
+    promptPayId: merchantQr ? null : env.PROMPTPAY_ID || null,
     bankAccount: env.SLIP_RECEIVER_BANK_ACCOUNT || null,
-    billerId: env.SLIP_RECEIVER_BILLER_ID || BBL_MERCHANT_INFO.billerId,
+    billerId: env.SLIP_RECEIVER_BILLER_ID || (isMerchantQr(qrTarget) ? merchantBillerId(qrTarget) : null),
     receiverNames: (env.SLIP_RECEIVER_NAME ?? "")
       .split(",")
       .map((n) => n.trim())

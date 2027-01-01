@@ -11,7 +11,7 @@ import { PaymentSlipReminder } from "@/components/PaymentSlipReminder";
 import { SaveQrButton } from "@/components/SaveQrButton";
 import { ShopContactCard } from "@/components/ShopContactCard";
 import { SlipUploader } from "@/components/SlipUploader";
-import { canSelfCancel, selfCancelDeadline } from "@/lib/cancel-policy";
+import { billCancelPolicy } from "@/lib/cancel-policy";
 import { STATUS_LABEL, formatBaht, formatDate, formatSlot, formatTime } from "@/lib/format";
 import { paymentReceiver } from "@/lib/payment-receiver";
 import { promptPayPayload } from "@/lib/promptpay";
@@ -26,6 +26,7 @@ type GroupBooking = {
   starts_at: string;
   ends_at: string;
   amount: number;
+  status: string;
   courts: { name: string } | null;
 };
 
@@ -99,7 +100,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
   // Load all bookings in this bill group if multi-court
   const { data: groupBookings } = await supabase
     .from("bookings")
-    .select("id, court_id, starts_at, ends_at, amount, courts(name)")
+    .select("id, court_id, starts_at, ends_at, amount, status, courts(name)")
     .eq("group_id", booking.group_id ?? booking.id)
     .order("court_id")
     .returns<GroupBooking[]>();
@@ -153,7 +154,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
         .eq("user_id", booking.coach_id!)
         .maybeSingle<{ display_name: string }>()
     : { data: null };
-  const cancelDeadline = selfCancelDeadline(booking.starts_at);
+  const { canCancel, deadline: cancelDeadline, rule: cancelRule } = billCancelPolicy(allBookings);
   const cancelDeadlineText = `${formatDate(cancelDeadline.toISOString())} ${formatTime(cancelDeadline.toISOString())} น.`;
 
   // Stop showing the QR once the window closes so nobody pays for a lapsed hold.
@@ -210,7 +211,7 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           </div>
           <span className="muted" style={{ fontSize: 13 }}>
             ยอดรวมคือค่าสนามบวกค่าสอนแล้ว · เวลาเรียนเลื่อนเองไม่ได้
-            {canSelfCancel(booking.starts_at) ? " แต่ยกเลิกได้ตามกำหนด" : " กรุณาติดต่อร้านถ้าต้องการเปลี่ยน"}
+            {canCancel ? " แต่ยกเลิกได้ตามกำหนด" : " กรุณาติดต่อร้านถ้าต้องการเปลี่ยน"}
           </span>
         </section>
       )}
@@ -382,10 +383,11 @@ export default async function BookingPage({ params, searchParams }: { params: Pr
           amount={totalAmount}
           courts={courts ?? []}
           pending={pending}
-          canCancel={canSelfCancel(booking.starts_at)}
+          canCancel={canCancel}
           unpaidPayLater={unpaidPayLater}
           allowReschedule={!isLesson}
           cancelDeadlineText={cancelDeadlineText}
+          cancelRule={cancelRule}
         />
       )}
 

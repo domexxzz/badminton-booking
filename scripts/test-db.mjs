@@ -495,16 +495,16 @@ check("early booking: the day before is counted in Bangkok, across a year",
   const lateUser = "99999999-9999-9999-9999-000000000039";
   await db.exec(`insert into auth.users (id, email) values ('${lateUser}','late-cancel@example.invalid')`);
   const paid = await paidBooking(lateUser, 1, day3(4), 1);
-  // Tonight's booking: its deadline was noon yesterday, whatever time this runs.
-  const tonight = `((now() at time zone 'Asia/Bangkok')::date + time '23:59') at time zone 'Asia/Bangkok'`;
+  // About to start: noon of the day before is already past, whatever time this runs.
+  const soon = `now() + interval '5 minutes'`;
   const move = (id, startSql) => db.exec(
     `update bookings set starts_at = ${startSql}, ends_at = ${startSql} + interval '1 hour' where id = '${id}'`);
-  await move(paid.id, tonight);
+  await move(paid.id, soon);
   await as(lateUser);
-  await expectError("a paid booking for today cannot be self-cancelled",
+  await expectError("a paid booking about to start cannot be self-cancelled",
     `select request_cancel('${paid.id}', null, null, '0000000000')`, "CANCEL_DEADLINE_PASSED");
   await db.exec(`update bookings set pay_later = true, paid_at = null where id = '${paid.id}'`);
-  await expectError("an unpaid pay-later booking for today cannot be self-cancelled",
+  await expectError("an unpaid pay-later booking about to start cannot be self-cancelled",
     `select cancel_booking('${paid.id}')`, "CANCEL_DEADLINE_PASSED");
   check("the refused booking stays confirmed", (await bookingRow(paid.id)).status === "confirmed");
   await as(ADMIN);
